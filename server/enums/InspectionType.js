@@ -1,0 +1,5 @@
+module.exports = {
+  ELECTRIQUE: "ELECTRIQUE",
+  BATIMENT: "BATIMENT",
+  SECURITE: "SECURITE",
+};
