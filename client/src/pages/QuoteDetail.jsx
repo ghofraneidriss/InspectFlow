@@ -72,20 +72,48 @@ const QuoteDetail = () => {
     }
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     setDownloading(true);
     setDownloadSuccess(false);
 
-    // Simulate PDF generation and download
-    setTimeout(() => {
-      setDownloading(false);
+    try {
+      // 1. Ask the server to generate the PDF
+      const res = await fetch('http://localhost:5000/api/reports/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reference:     quote.id,
+          title:         quote.title,
+          clientName:    quote.clientName,
+          clientContact: quote.clientContact,
+          address:       quote.address,
+          date:          quote.date,
+          price:         quote.price,
+          type:          quote.type,
+          status:        quote.status,
+        }),
+      });
+
+      if (!res.ok) throw new Error('Erreur serveur');
+
+      const data = await res.json();
+
+      // 2. Trigger browser download
+      const link = document.createElement('a');
+      link.href = `http://localhost:5000/api/reports/download/${data.fileName}`;
+      link.download = data.fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
       setDownloadSuccess(true);
-      
-      // Clear success indicator after a few seconds
-      setTimeout(() => {
-        setDownloadSuccess(false);
-      }, 4000);
-    }, 1800);
+      setTimeout(() => setDownloadSuccess(false), 4000);
+    } catch (err) {
+      console.error('PDF download error:', err);
+      alert('Erreur lors de la génération du PDF. Vérifiez que le serveur est lancé.');
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (

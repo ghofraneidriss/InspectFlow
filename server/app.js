@@ -5,6 +5,8 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const sequelize = require("./config/database");
+const path = require("path");
+const reportRoutes = require("./routes/reportRoutes");
 
 // Charger les relations entre les modèles
 require("./models");
@@ -14,6 +16,14 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// PDF routes
+app.use("/api/reports", reportRoutes);
+
+// Make PDFs public
+app.use(
+    "/uploads",
+    express.static(path.join(__dirname, "uploads"))
+);
 sequelize
   .authenticate()
   .then(() => {
