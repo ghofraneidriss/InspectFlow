@@ -1,0 +1,9 @@
+{
+  "name": "inspectflow-root",
+  "version": "1.0.0",
+  "description": "InspectFlow Mobile Application Workspace",
+  "scripts": {
+    "dev": "npm run dev --prefix client",
+    "build": "npm run build --prefix client"
+  }
+}
