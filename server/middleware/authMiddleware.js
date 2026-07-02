@@ -6,14 +6,13 @@ const protect = async (req, res, next) => {
 
   if (
     req.headers.authorization &&
-    req.headers.authorization.startsWith("Bearer")
+    req.headers.authorization.startsWith("Bearer ")
   ) {
     try {
       token = req.headers.authorization.split(" ")[1];
 
       // Decode token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || "inspectflow_secret");
-
+const decoded = jwt.verify(token, process.env.JWT_SECRET);
       // Get user from the token (exclude password)
       req.user = await User.findByPk(decoded.id, {
         attributes: { exclude: ["motDePasse"] }

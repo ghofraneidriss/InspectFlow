@@ -15,6 +15,7 @@ const NewQuote = () => {
 
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
 
   // Form states
   const [type, setType] = useState('');
@@ -54,12 +55,13 @@ const NewQuote = () => {
     setStep(prev => prev - 1);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setApiError('');
     setLoading(true);
 
-    setTimeout(() => {
-      addQuote({
+    try {
+      await addQuote({
         type,
         clientName,
         clientContact,
@@ -73,9 +75,12 @@ const NewQuote = () => {
           criticalPoints: Math.round(rooms * 0.3)
         }
       });
-      setLoading(false);
       navigate('/my-quotes');
-    }, 1000);
+    } catch (err) {
+      setApiError(err.message || 'Erreur lors de la création de la demande.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -271,6 +276,30 @@ const NewQuote = () => {
             <div className="text-left mb-6">
               <h2 className="text-lg font-bold text-slate-900">Paramètres de l'inspection</h2>
               <p className="text-slate-500 text-xs mt-0.5">Ajustez la taille et la complexité pour affiner le prix.</p>
+
+              {/* Summary Details */}
+              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-6 text-sm flex flex-col gap-3">
+                <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+                  <span className="text-slate-500 font-medium">Type</span>
+                  <span className="font-bold text-slate-800 capitalize">{type === 'electric' ? 'Électrique' : type === 'building' ? 'Bâtiment' : type === 'fire' ? 'Incendie' : 'Sécurité'}</span>
+                </div>
+                <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+                  <span className="text-slate-500 font-medium">Lieu</span>
+                  <span className="font-semibold text-slate-800 text-right truncate max-w-[200px]">{address}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 font-medium">Date</span>
+                  <span className="font-semibold text-slate-800">{new Date(date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                </div>
+              </div>
+
+              {/* API Error Banner */}
+              {apiError && (
+                <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold flex items-start gap-2">
+                  <span className="text-red-500 mt-0.5">⚠</span>
+                  <span>{apiError}</span>
+                </div>
+              )}
 
               <div className="flex flex-col mt-5">
                 {/* Area Input */}

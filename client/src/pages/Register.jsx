@@ -21,6 +21,8 @@ const Register = () => {
 
   const [errors, setErrors] = useState({});
   const [successFields, setSuccessFields] = useState({});
+  const [apiError, setApiError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const validateField = (name, value) => {
     let error = '';
@@ -78,8 +80,9 @@ const Register = () => {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setApiError('');
 
     // Validate all fields before submit
     const newErrors = {};
@@ -110,8 +113,15 @@ const Register = () => {
     setSuccessFields(newSuccess);
 
     if (Object.keys(newErrors).length === 0) {
-      register(formData);
-      navigate('/dashboard');
+      try {
+        setLoading(true);
+        await register(formData);
+        navigate('/dashboard');
+      } catch (err) {
+        setApiError(err.message || 'Une erreur est survenue. Veuillez réessayer.');
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -125,6 +135,14 @@ const Register = () => {
           <h2 className="text-2xl font-bold text-slate-900 mb-1">Créer un compte</h2>
           <p className="text-slate-500 text-sm">Rejoignez la plateforme InspectFlow</p>
         </div>
+
+        {/* API Error Banner */}
+        {apiError && (
+          <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold flex items-start gap-2">
+            <span className="text-red-500 mt-0.5">⚠</span>
+            <span>{apiError}</span>
+          </div>
+        )}
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col">
@@ -206,9 +224,10 @@ const Register = () => {
 
           <Button
             type="submit"
+            disabled={loading}
             className="w-full py-3.5 mt-4 mb-6 text-base font-bold shadow-lg"
           >
-            Créer mon compte
+            {loading ? 'Création en cours...' : 'Créer mon compte'}
           </Button>
         </form>
 

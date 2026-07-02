@@ -40,6 +40,31 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Web layout: allow scrolling when web mode is active (class added dynamically) */
+body.web-layout {
+  overflow: auto;
+  background-color: #F0F2F5;
+}
+body.web-layout #root {
+  min-height: 100vh;
+}
+
+/* Thin custom scrollbar for web layout */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
 /* Hide scrollbars for mobile views but allow scrolling */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

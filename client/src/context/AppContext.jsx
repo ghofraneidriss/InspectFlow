@@ -16,101 +16,62 @@ export const AppProvider = ({ children }) => {
     };
   });
 
-  const [quotes, setQuotes] = useState(() => {
-    const saved = localStorage.getItem('inspectflow_quotes');
-    if (saved) return JSON.parse(saved);
+  const [quotes, setQuotes] = useState([]);
 
-    return [
-      {
-        id: "DEV-2024-001",
-        type: "electric",
-        title: "Inspection Électrique",
-        price: 1020,
-        status: "validated",
-        date: "2026-06-12",
-        address: "12 Rue de la Paix, Paris",
-        clientName: "Boulangerie Durand",
-        clientContact: "Jean Durand",
-        details: {
-          areaSize: 150,
-          rooms: 5,
-          criticalPoints: 2
-        },
-        timeline: [
-          { label: "Demande créée", date: "12 Juin 2026", done: true },
-          { label: "En cours de traitement", date: "13 Juin 2026", done: true },
-          { label: "Devis validé", date: "15 Juin 2026", done: true }
-        ]
-      },
-      {
-        id: "DEV-2024-002",
-        type: "building",
-        title: "Inspection Bâtiment",
-        price: 1280,
-        status: "pending",
-        date: "2026-06-18",
-        address: "45 Avenue des Champs-Élysées, Paris",
-        clientName: "Cabinet Latour",
-        clientContact: "Sophie Latour",
-        details: {
-          areaSize: 320,
-          rooms: 12,
-          criticalPoints: 4
-        },
-        timeline: [
-          { label: "Demande créée", date: "18 Juin 2026", done: true },
-          { label: "En cours de traitement", date: "19 Juin 2026", done: true },
-          { label: "Devis validé", date: "En attente", done: false }
-        ]
-      },
-      {
-        id: "DEV-2024-003",
-        type: "security",
-        title: "Contrôle Sécurité",
-        price: 1200,
-        status: "rejected",
-        date: "2026-06-20",
-        address: "78 Boulevard Saint-Germain, Paris",
-        clientName: "Hôtel Rivoli",
-        clientContact: "Marc Lambert",
-        details: {
-          areaSize: 500,
-          rooms: 25,
-          criticalPoints: 8
-        },
-        timeline: [
-          { label: "Demande créée", date: "20 Juin 2026", done: true },
-          { label: "En cours de traitement", date: "21 Juin 2026", done: true },
-          { label: "Devis refusé", date: "22 Juin 2026", done: true }
-        ]
-      },
-      {
-        id: "DEV-2024-004",
-        type: "fire",
-        title: "Sécurité Incendie",
-        price: 2700,
-        status: "pending",
-        date: "2026-06-25",
-        address: "5 Rue du Faubourg Saint-Honoré, Paris",
-        clientName: "Galerie d'Art Moderne",
-        clientContact: "Helena Rostova",
-        details: {
-          areaSize: 600,
-          rooms: 8,
-          criticalPoints: 5
-        },
-        timeline: [
-          { label: "Demande créée", date: "25 Juin 2026", done: true },
-          { label: "En cours de traitement", date: "26 Juin 2026", done: true },
-          { label: "Devis validé", date: "En attente", done: false }
-        ]
+  const API_URL = 'http://localhost:5000/api';
+
+  const fetchQuotes = async (token) => {
+    try {
+      const res = await fetch(`${API_URL}/quotes`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        // Map backend format to frontend format
+        const formattedQuotes = data.map(q => {
+          let type = 'electric';
+          if (q.typeInspection === 'BATIMENT') type = 'building';
+          if (q.typeInspection === 'INCENDIE') type = 'fire';
+          if (q.typeInspection === 'SECURITE') type = 'security';
+
+          let status = 'pending';
+          if (q.statut === 'VALIDE') status = 'validated';
+          if (q.statut === 'REFUSE') status = 'rejected';
+
+          return {
+            id: q.reference,
+            type,
+            title: getQuoteTitle(type),
+            price: q.prixEstime,
+            status,
+            date: new Date(q.createdAt).toISOString().split('T')[0],
+            address: q.adresse,
+            clientName: "Ma demande", // Or fetch from user profile if needed
+            clientContact: "",
+            details: { description: q.description },
+            timeline: [
+              { label: "Demande créée", date: new Date(q.createdAt).toLocaleDateString('fr-FR'), done: true },
+              { label: "En cours de traitement", date: status === 'pending' ? "En cours" : new Date(q.updatedAt).toLocaleDateString('fr-FR'), done: status !== 'pending' },
+              { label: "Devis validé", date: status === 'validated' ? new Date(q.updatedAt).toLocaleDateString('fr-FR') : "En attente", done: status === 'validated' }
+            ]
+          };
+        });
+        setQuotes(formattedQuotes);
       }
-    ];
-  });
+    } catch (err) {
+      console.error("Failed to fetch quotes:", err);
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem('inspectflow_quotes', JSON.stringify(quotes));
-  }, [quotes]);
+    if (user && user.token) {
+      fetchQuotes(user.token);
+    } else {
+      setQuotes([]);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (user) {
@@ -120,57 +81,88 @@ export const AppProvider = ({ children }) => {
     }
   }, [user]);
 
-  const login = (email, password) => {
-    // Simulated login, accepts anything or pre-filled user
-    setUser({
-      name: "TechVision SARL",
-      contact: "TS",
-      role: "Responsable",
-      email: email || "contact@techvision.com",
-      phone: "+33 6 12 34 56 78"
+  const login = async (email, password) => {
+    const res = await fetch(`${API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, motDePasse: password })
     });
-    return true;
-  };
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Erreur de connexion');
 
-  const register = (companyData) => {
     const formatted = {
-      name: companyData.companyName,
-      contact: companyData.managerName.split(' ').map(n => n[0]).join('').toUpperCase() || "TS",
-      role: "Responsable",
-      email: companyData.email,
-      phone: companyData.phone
+      name: data.nomEntreprise,
+      contact: (data.nomResponsable || data.nomEntreprise).split(' ').map(n => n[0]).join('').toUpperCase(),
+      role: 'Responsable',
+      email: data.email,
+      phone: data.telephone || '',
+      token: data.token
     };
     setUser(formatted);
-    return true;
+    return formatted;
+  };
+
+  const register = async (companyData) => {
+    const res = await fetch(`${API_URL}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nomEntreprise:   companyData.companyName,
+        nomResponsable:  companyData.managerName,
+        email:           companyData.email,
+        telephone:       companyData.phone,
+        motDePasse:      companyData.password
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Erreur lors de l\'inscription');
+
+    const formatted = {
+      name: data.nomEntreprise,
+      contact: (data.nomResponsable || data.nomEntreprise).split(' ').map(n => n[0]).join('').toUpperCase(),
+      role: 'Responsable',
+      email: data.email,
+      phone: data.telephone || '',
+      token: data.token
+    };
+    setUser(formatted);
+    return formatted;
   };
 
   const logout = () => {
     setUser(null);
   };
 
-  const addQuote = (quoteData) => {
-    const nextIdNum = quotes.length + 1;
-    const formattedId = `DEV-2026-${String(nextIdNum).padStart(3, '0')}`;
-    const newQuote = {
-      id: formattedId,
-      type: quoteData.type,
-      title: getQuoteTitle(quoteData.type),
-      price: quoteData.price,
-      status: "pending",
-      date: new Date().toISOString().split('T')[0],
-      address: quoteData.address,
-      clientName: quoteData.clientName,
-      clientContact: quoteData.clientContact,
-      details: quoteData.details || {},
-      timeline: [
-        { label: "Demande créée", date: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }), done: true },
-        { label: "En cours de traitement", date: "En cours", done: true },
-        { label: "Devis validé", date: "En attente", done: false }
-      ]
-    };
+  const addQuote = async (quoteData) => {
+    if (!user || !user.token) throw new Error('Utilisateur non authentifié');
 
-    setQuotes(prev => [newQuote, ...prev]);
-    return newQuote;
+    let typeInspection = 'ELECTRIQUE';
+    if (quoteData.type === 'building') typeInspection = 'BATIMENT';
+    if (quoteData.type === 'fire') typeInspection = 'INCENDIE';
+    if (quoteData.type === 'security') typeInspection = 'SECURITE';
+
+    const res = await fetch(`${API_URL}/quotes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${user.token}`
+      },
+      body: JSON.stringify({
+        typeInspection,
+        adresse: quoteData.address || "Adresse non spécifiée",
+        dateSouhaitee: quoteData.date || new Date().toISOString(),
+        description: JSON.stringify(quoteData.details || {}),
+        prixEstime: quoteData.price || 0
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Erreur lors de la création du devis');
+
+    // Refresh quotes to get the newly created one
+    await fetchQuotes(user.token);
+    
+    return data;
   };
 
   const getQuoteTitle = (type) => {

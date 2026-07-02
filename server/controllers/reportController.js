@@ -137,12 +137,35 @@ exports.generatePdf = (req, res) => {
 
     doc.end();
 
-    stream.on("finish", () => {
-        res.json({
-            success: true,
-            message: "PDF généré avec succès",
-            fileName
-        });
+    stream.on("finish", async () => {
+        try {
+            // Save to database
+            const { Report, QuoteRequest } = require("../models");
+            
+            // Find QuoteRequest to link it
+            const quote = await QuoteRequest.findOne({ where: { reference } });
+            
+            await Report.create({
+                nomFichier: fileName,
+                urlPdf: `/uploads/${fileName}`,
+                dateGeneration: new Date(),
+                QuoteRequestId: quote ? quote.id : null
+            });
+
+            res.json({
+                success: true,
+                message: "PDF généré avec succès",
+                fileName
+            });
+        } catch (dbErr) {
+            console.error("Database save error:", dbErr);
+            // Still return success since PDF was generated
+            res.json({
+                success: true,
+                message: "PDF généré (erreur BDD)",
+                fileName
+            });
+        }
     });
 
 };

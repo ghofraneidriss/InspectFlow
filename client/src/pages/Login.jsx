@@ -17,6 +17,7 @@ const Login = () => {
 
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -26,8 +27,9 @@ const Login = () => {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setApiError('');
 
     const newErrors = {};
     if (!formData.email) newErrors.email = 'Veuillez saisir votre email';
@@ -38,13 +40,15 @@ const Login = () => {
       return;
     }
 
-    setLoading(true);
-    // Simulate brief network delay
-    setTimeout(() => {
-      login(formData.email, formData.password);
-      setLoading(false);
+    try {
+      setLoading(true);
+      await login(formData.email, formData.password);
       navigate('/dashboard');
-    }, 800);
+    } catch (err) {
+      setApiError(err.message || 'Email ou mot de passe incorrect.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -56,12 +60,20 @@ const Login = () => {
         <div className="text-left mb-8 mt-2">
           <h2 className="text-2xl font-bold text-slate-900 leading-tight">
             Bonjour,<br />
-            TechVision SARL 🤝
+            Bienvenue 🤝
           </h2>
           <p className="text-slate-500 text-sm mt-1">
             Saisissez vos identifiants pour vous connecter
           </p>
         </div>
+
+        {/* API Error Banner */}
+        {apiError && (
+          <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold flex items-start gap-2">
+            <span className="text-red-500 mt-0.5">⚠</span>
+            <span>{apiError}</span>
+          </div>
+        )}
 
         {/* Input Form */}
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-start">

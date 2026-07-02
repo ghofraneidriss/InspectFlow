@@ -7,6 +7,8 @@ dotenv.config();
 const sequelize = require("./config/database");
 const path = require("path");
 const reportRoutes = require("./routes/reportRoutes");
+const authRoutes   = require("./routes/authRoutes");
+const quoteRoutes  = require("./routes/quoteRoutes");
 
 // Charger les relations entre les modèles
 require("./models");
@@ -15,6 +17,12 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+// Auth routes
+app.use("/api/auth", authRoutes);
+
+// Quotes routes
+app.use("/api/quotes", quoteRoutes);
 
 // PDF routes
 app.use("/api/reports", reportRoutes);
